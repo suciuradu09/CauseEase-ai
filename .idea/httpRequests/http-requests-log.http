@@ -1,0 +1,177 @@
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 83
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+  "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8",
+  "num_recommendations": 3
+}
+
+<> 2024-05-30T174519.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 83
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+  "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8",
+  "num_recommendations": 3
+}
+
+<> 2024-05-30T174209.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8"
+}
+
+<> 2024-05-30T174010.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8"
+}
+
+<> 2024-05-30T173838.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8"
+}
+
+<> 2024-05-30T173807.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8"
+}
+
+<> 2024-05-30T173738.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8"
+}
+
+<> 2024-05-30T173702.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8"
+}
+
+<> 2024-05-30T173619.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8"
+}
+
+<> 2024-05-30T173558.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "bd75a8d7-7510-487f-b062-4c81d2228cc8"
+}
+
+<> 2024-05-30T173552.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+Content-Type: application/json
+Content-Length: 57
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+
+{
+    "user_id": "fbd75c2d-1f5a-4ae7-8ae9-af443e319124"
+}
+
+<> 2024-05-30T173507.200.json
+
+###
+
+POST http://127.0.0.1:5000/recommend
+User-Agent: IntelliJ HTTP Client/PyCharm 2024.1.1
+Accept-Encoding: br, deflate, gzip, x-gzip
+Accept: */*
+content-length: 0
+
+<> 2024-05-30T173432.415.html
+
+###
+
