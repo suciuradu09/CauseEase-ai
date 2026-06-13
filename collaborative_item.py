@@ -40,6 +40,9 @@ def recommend_item_based(
     def explanation(event_id, row, score):
         return "Recommended because it is similar to events you joined, saved, or reviewed positively."
 
+    def reason_tags(event_id, row, score):
+        return ["Similar events", "Item collaborative"]
+
     return format_recommendations(
-        scores, event_metadata_df, "item_collaborative", similarity_metric, k, explanation
+        scores, event_metadata_df, "item_collaborative", similarity_metric, k, explanation, None, reason_tags
     )

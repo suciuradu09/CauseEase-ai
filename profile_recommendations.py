@@ -22,6 +22,7 @@ def recommend_from_profile_context(
     similarity_metric="cosine",
     k=5,
     weights=None,
+    feedback_df=None,
 ):
     similarity_metric = sanitize_similarity_metric(similarity_metric)
     metadata = event_metadata_by_id(event_metadata_df)
@@ -61,6 +62,7 @@ def recommend_from_profile_context(
             similarity_metric,
             event_count,
             weights,
+            feedback_df=feedback_df,
         )
     }
 

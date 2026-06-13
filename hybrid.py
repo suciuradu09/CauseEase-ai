@@ -41,6 +41,59 @@ def _location_scores(user_id, event_metadata_df, user_profiles_df):
     return scores
 
 
+def _feedback_signal(user_id, event_metadata_df, feedback_df):
+    empty = {"scores": {}, "penalties": {}, "excluded": set()}
+    if feedback_df is None or feedback_df.empty or event_metadata_df is None or event_metadata_df.empty:
+        return empty
+
+    feedback = feedback_df.copy()
+    required = {"user_id", "event_id", "feedback_type"}
+    if not required.issubset(set(feedback.columns)):
+        return empty
+
+    feedback["user_id"] = feedback["user_id"].astype(str)
+    feedback["event_id"] = feedback["event_id"].astype(str)
+    user_feedback = feedback[feedback["user_id"] == str(user_id)]
+    if user_feedback.empty:
+        return empty
+
+    metadata = event_metadata_by_id(event_metadata_df)
+    positive_categories = {}
+    negative_categories = {}
+    excluded = set()
+
+    for _, row in user_feedback.iterrows():
+        event_id = str(row.get("event_id"))
+        feedback_type = str(row.get("feedback_type") or "").upper()
+        excluded.add(event_id)
+        if event_id not in metadata.index:
+            continue
+        category = metadata.loc[event_id].get("category")
+        if not category:
+            continue
+        if feedback_type == "MORE_LIKE_THIS":
+            positive_categories[category] = positive_categories.get(category, 0.0) + 1.0
+        elif feedback_type == "RELEVANT":
+            positive_categories[category] = positive_categories.get(category, 0.0) + 0.65
+        elif feedback_type == "NOT_RELEVANT":
+            negative_categories[category] = negative_categories.get(category, 0.0) + 1.0
+
+    scores = {}
+    penalties = {}
+    for event_id, row in metadata.iterrows():
+        category = row.get("category")
+        if category in positive_categories:
+            scores[str(event_id)] = positive_categories[category]
+        if category in negative_categories:
+            penalties[str(event_id)] = negative_categories[category]
+
+    return {
+        "scores": normalize_score_map(scores),
+        "penalties": normalize_score_map(penalties),
+        "excluded": excluded,
+    }
+
+
 def recommend_hybrid(
     user_id,
     event_features,
@@ -52,6 +105,7 @@ def recommend_hybrid(
     similarity_metric="cosine",
     k=5,
     weights=None,
+    feedback_df=None,
 ):
     similarity_metric = sanitize_similarity_metric(similarity_metric)
     weights = weights or {
@@ -59,6 +113,7 @@ def recommend_hybrid(
         "collaborative": 0.35,
         "location": 0.10,
         "popularity": 0.10,
+        "feedback": 0.10,
     }
 
     event_count = max(len(event_metadata_df) if event_metadata_df is not None else 0, k)
@@ -89,9 +144,12 @@ def recommend_hybrid(
     )
     location_scores = _location_scores(user_id, event_metadata_df, user_profiles_df)
     popularity = normalize_score_map(popularity_scores(event_metadata_df))
+    feedback_signal = _feedback_signal(user_id, event_metadata_df, feedback_df)
+    feedback_scores = feedback_signal["scores"]
+    feedback_penalties = feedback_signal["penalties"]
 
-    candidates = set(content_scores) | set(collaborative_scores) | set(location_scores) | set(popularity)
-    seen_events = get_user_seen_events(interactions_df, user_id)
+    candidates = set(content_scores) | set(collaborative_scores) | set(location_scores) | set(popularity) | set(feedback_scores)
+    seen_events = get_user_seen_events(interactions_df, user_id) | feedback_signal["excluded"]
     scores = {}
     for event_id in candidates:
         if event_id in seen_events:
@@ -101,6 +159,8 @@ def recommend_hybrid(
             + weights.get("collaborative", 0.35) * collaborative_scores.get(event_id, 0.0)
             + weights.get("location", 0.10) * location_scores.get(event_id, 0.0)
             + weights.get("popularity", 0.10) * popularity.get(event_id, 0.0)
+            + weights.get("feedback", 0.10) * feedback_scores.get(event_id, 0.0)
+            - weights.get("feedback", 0.10) * feedback_penalties.get(event_id, 0.0)
         )
 
     scores = normalize_score_map(scores)
@@ -111,8 +171,11 @@ def recommend_hybrid(
             "collaborative": collaborative_scores.get(event_id, 0.0),
             "location": location_scores.get(event_id, 0.0),
             "popularity": popularity.get(event_id, 0.0),
+            "feedback": feedback_scores.get(event_id, 0.0),
         }
         strongest = max(components, key=components.get)
+        if strongest == "feedback":
+            return "Recommended because your previous feedback showed interest in similar events."
         if strongest == "collaborative":
             return "Recommended because users with similar interests liked this event."
         if strongest == "location":
@@ -127,8 +190,24 @@ def recommend_hybrid(
             "collaborativeScore": round(collaborative_scores.get(event_id, 0.0), 4),
             "locationScore": round(location_scores.get(event_id, 0.0), 4),
             "popularityScore": round(popularity.get(event_id, 0.0), 4),
+            "feedbackScore": round(feedback_scores.get(event_id, 0.0), 4),
+            "feedbackPenalty": round(feedback_penalties.get(event_id, 0.0), 4),
         }
 
+    def reason_tags(event_id, row, score):
+        tags = ["Hybrid score"]
+        if content_scores.get(event_id, 0.0) > 0.05:
+            tags.append("Content similarity")
+        if collaborative_scores.get(event_id, 0.0) > 0.05:
+            tags.append("Collaborative signal")
+        if location_scores.get(event_id, 0.0) > 0.05:
+            tags.append("Location context")
+        if popularity.get(event_id, 0.0) > 0.05:
+            tags.append("Popularity signal")
+        if feedback_scores.get(event_id, 0.0) > 0.05:
+            tags.append("Feedback signal")
+        return tags
+
     return format_recommendations(
-        scores, event_metadata_df, "hybrid", similarity_metric, k, explanation, debug
+        scores, event_metadata_df, "hybrid", similarity_metric, k, explanation, debug, reason_tags
     )

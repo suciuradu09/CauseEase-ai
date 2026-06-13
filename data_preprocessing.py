@@ -246,6 +246,7 @@ def format_recommendations(
     k=5,
     explanation_builder=None,
     debug_builder=None,
+    reason_tags_builder=None,
 ):
     metadata = event_metadata_by_id(event_metadata_df)
     ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
@@ -268,6 +269,8 @@ def format_recommendations(
             "similarityMetric": similarity_metric,
             "explanation": explanation,
         }
+        if reason_tags_builder:
+            item["reasonTags"] = reason_tags_builder(event_id, row, score)
         if debug_builder:
             item["debug"] = debug_builder(event_id, row, score)
         recommendations.append(item)

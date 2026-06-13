@@ -3,6 +3,7 @@ import logging
 import pandas as pd
 
 from config import engine
+from data_preprocessing import normalize_category
 
 
 def _safe_read_sql(query, columns):
@@ -11,6 +12,34 @@ def _safe_read_sql(query, columns):
     except Exception as exc:
         logging.warning("Could not read recommendation data: %s", exc)
         return pd.DataFrame(columns=columns)
+
+
+def _concat_interaction_frames(frames, columns):
+    cleaned_frames = []
+    for frame in frames:
+        if frame is None or frame.empty:
+            continue
+        normalized = frame.reindex(columns=columns)
+        cleaned_frames.append(normalized.dropna(axis=1, how="all"))
+
+    if not cleaned_frames:
+        return pd.DataFrame(columns=columns)
+
+    return pd.concat(cleaned_frames, ignore_index=True).reindex(columns=columns)
+
+
+def _normalize_domain_list(value):
+    raw = "" if value is None else str(value)
+    if not raw.strip():
+        return ""
+    cleaned = raw.replace("[", ",").replace("]", ",").replace("{", ",").replace("}", ",")
+    cleaned = cleaned.replace(";", ",")
+    normalized = [
+        normalize_category(item)
+        for item in cleaned.split(",")
+        if str(item).strip()
+    ]
+    return ",".join(dict.fromkeys(normalized))
 
 
 def fetch_recommendation_data():
@@ -59,14 +88,17 @@ def fetch_recommendation_data():
         """
         SELECT
             e.id::text AS event_id,
+            e.organization_id::text AS organization_id,
             COALESCE(e.name, '') AS name,
             COALESCE(e.description, '') AS description,
             COALESCE(e.address, '') AS address,
             COALESCE(CAST(e.category AS text), 'OTHER') AS category,
+            COALESCE(CAST(e.status AS text), '') AS status,
             COALESCE(e.latitude, '') AS latitude,
             COALESCE(e.longitude, '') AS longitude,
             COALESCE(e.participants, '0') AS participants,
             COALESCE(o.name, '') AS organization,
+            COALESCE(o.city, '') AS organization_city,
             COALESCE(AVG(r.rating), 0) AS avg_rating,
             COUNT(DISTINCT r.id) AS review_count,
             COUNT(DISTINCT reg.id) AS registration_count,
@@ -76,18 +108,21 @@ def fetch_recommendation_data():
         LEFT JOIN review r ON r.event_id = e.id
         LEFT JOIN registration reg ON reg.event_id = e.id
         LEFT JOIN user_favorite fav ON fav.event_id = e.id
-        GROUP BY e.id, o.name
+        GROUP BY e.id, o.name, o.city
         """,
         [
             "event_id",
+            "organization_id",
             "name",
             "description",
             "address",
             "category",
+            "status",
             "latitude",
             "longitude",
             "participants",
             "organization",
+            "organization_city",
             "avg_rating",
             "review_count",
             "registration_count",
@@ -135,8 +170,34 @@ def fetch_recommendation_data():
         """,
         ["user_id", "city", "county", "country"],
     )
+    organizations_df = _safe_read_sql(
+        """
+        SELECT
+            id::text AS organization_id,
+            COALESCE(name, '') AS name,
+            COALESCE(email, '') AS email,
+            COALESCE(description, '') AS description,
+            COALESCE(city, '') AS city,
+            COALESCE(county, '') AS county,
+            COALESCE(country, '') AS country,
+            COALESCE(CAST(domains AS text), '') AS domains
+        FROM organization
+        """,
+        ["organization_id", "name", "email", "description", "city", "county", "country", "domains"],
+    )
 
-    interactions_df = pd.concat([reviews_df, registrations_df, favorites_df], ignore_index=True)
+    if "category" in event_metadata_df.columns:
+        event_metadata_df["category"] = event_metadata_df["category"].apply(normalize_category)
+    if "category" in preferences_df.columns:
+        preferences_df["category"] = preferences_df["category"].apply(normalize_category)
+    if "domains" in organizations_df.columns:
+        organizations_df["domains"] = organizations_df["domains"].apply(_normalize_domain_list)
+
+    interaction_columns = ["user_id", "event_id", "interaction_value", "interaction_type", "rating"]
+    interactions_df = _concat_interaction_frames(
+        [reviews_df, registrations_df, favorites_df],
+        interaction_columns,
+    )
     return {
         "reviews": reviews_df,
         "registrations": registrations_df,
@@ -146,6 +207,7 @@ def fetch_recommendation_data():
         "preferences": preferences_df,
         "feedback": feedback_df,
         "user_profiles": user_profiles_df,
+        "organizations": organizations_df,
     }
 
 

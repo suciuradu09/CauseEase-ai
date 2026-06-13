@@ -18,6 +18,14 @@ from data_preprocessing import (
 )
 from evaluation import evaluate_recommendations, generate_sample_payload
 from hybrid import recommend_hybrid
+from organization_recommendations import (
+    recommend_audience_insights,
+    recommend_collaborations,
+    recommend_event_ideas,
+    recommend_event_improvements,
+    recommend_event_insights,
+    recommend_similar_benchmarks,
+)
 from profile_recommendations import recommend_from_profile_context
 from similar_events import recommend_similar_events
 from similarity import sanitize_similarity_metric
@@ -70,7 +78,10 @@ def _fallback_recommendations(data, method, similarity, k):
     def explanation(event_id, row, score):
         return "Recommended because it is popular and highly rated in the CauseEase community."
 
-    return format_recommendations(scores, data["event_metadata"], method, similarity, k, explanation)
+    def reason_tags(event_id, row, score):
+        return ["Cold-start fallback", "Popularity signal"]
+
+    return format_recommendations(scores, data["event_metadata"], method, similarity, k, explanation, None, reason_tags)
 
 
 def _recommend(data, event_features, user_event_matrix, user_id, method, similarity, k, include_debug=False):
@@ -104,6 +115,7 @@ def _recommend(data, event_features, user_event_matrix, user_id, method, similar
             similarity,
             k,
             HYBRID_WEIGHTS,
+            feedback_df=data.get("feedback"),
         )
 
     if not recommendations:
@@ -200,9 +212,12 @@ def _map_recommendations(data, base_recommendations, latitude, longitude, radius
         },
     )
     for item in recommendations:
-        tags = ["Recommended"]
+        tags = ["Hybrid score"]
         if location_scores.get(item["eventId"], 0.0) >= 0.55:
+            tags.append("Location context")
             tags.append("Near your location")
+        if popularity.get(item["eventId"], 0.0) > 0.05:
+            tags.append("Popularity signal")
         item["reasonTags"] = tags
     return recommendations
 
@@ -342,6 +357,7 @@ def profile_recommendations():
             similarity,
             k,
             HYBRID_WEIGHTS,
+            feedback_df=data.get("feedback"),
         )
     )
 
@@ -358,6 +374,87 @@ def generate_test_data():
     user_count = int(body.get("userCount") or body.get("user_count") or 10)
     event_count = int(body.get("eventCount") or body.get("event_count") or 16)
     return jsonify(generate_sample_payload(user_count, event_count))
+
+
+def _organization_id(body):
+    return body.get("organization_id") or body.get("organizationId")
+
+
+@app.route("/organization-recommendations/event-ideas", methods=["POST"])
+def organization_event_ideas():
+    body = _request_body()
+    organization_id = _organization_id(body)
+    if not organization_id:
+        return jsonify({"error": "organization_id is required"}), 400
+    data = fetch_recommendation_data()
+    return jsonify(recommend_event_ideas(data, str(organization_id), body.get("limit") or 4))
+
+
+@app.route("/organization-recommendations/audience-insights", methods=["POST"])
+def organization_audience_insights():
+    body = _request_body()
+    organization_id = _organization_id(body)
+    if not organization_id:
+        return jsonify({"error": "organization_id is required"}), 400
+    data = fetch_recommendation_data()
+    return jsonify(
+        recommend_audience_insights(
+            data,
+            str(organization_id),
+            body.get("event_id") or body.get("eventId"),
+            body.get("limit") or 4,
+        )
+    )
+
+
+@app.route("/organization-recommendations/collaborations", methods=["POST"])
+def organization_collaborations():
+    body = _request_body()
+    organization_id = _organization_id(body)
+    if not organization_id:
+        return jsonify({"error": "organization_id is required"}), 400
+    data = fetch_recommendation_data()
+    return jsonify(
+        recommend_collaborations(
+            data,
+            str(organization_id),
+            body.get("event_id") or body.get("eventId"),
+            body.get("limit") or 4,
+        )
+    )
+
+
+@app.route("/organization-recommendations/event-insights", methods=["POST"])
+def organization_event_insights():
+    body = _request_body()
+    organization_id = _organization_id(body)
+    event_id = body.get("event_id") or body.get("eventId")
+    if not organization_id or not event_id:
+        return jsonify({"error": "organization_id and event_id are required"}), 400
+    data = fetch_recommendation_data()
+    return jsonify(recommend_event_insights(data, str(organization_id), str(event_id)))
+
+
+@app.route("/organization-recommendations/event-improvements", methods=["POST"])
+def organization_event_improvements():
+    body = _request_body()
+    organization_id = _organization_id(body)
+    event_id = body.get("event_id") or body.get("eventId")
+    if not organization_id or not event_id:
+        return jsonify({"error": "organization_id and event_id are required"}), 400
+    data = fetch_recommendation_data()
+    return jsonify(recommend_event_improvements(data, str(organization_id), str(event_id)))
+
+
+@app.route("/organization-recommendations/event-benchmarks", methods=["POST"])
+def organization_event_benchmarks():
+    body = _request_body()
+    organization_id = _organization_id(body)
+    event_id = body.get("event_id") or body.get("eventId")
+    if not organization_id or not event_id:
+        return jsonify({"error": "organization_id and event_id are required"}), 400
+    data = fetch_recommendation_data()
+    return jsonify(recommend_similar_benchmarks(data, str(organization_id), str(event_id), body.get("limit") or 4))
 
 
 if __name__ == "__main__":

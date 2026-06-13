@@ -94,6 +94,15 @@ def recommend_content_based(
             return f"Recommended because you joined or saved similar {str(category).replace('_', ' ').lower()} events."
         return "Recommended because its content is similar to events and interests in your profile."
 
+    def reason_tags(event_id, row, score):
+        category = row["category"] if row is not None and "category" in row else None
+        tags = ["Content similarity"]
+        if category in preference_categories:
+            tags.append("Preference match")
+        if category in user_categories:
+            tags.append("Category match")
+        return tags
+
     return format_recommendations(
-        scores, event_metadata_df, "content_based", similarity_metric, k, explanation
+        scores, event_metadata_df, "content_based", similarity_metric, k, explanation, None, reason_tags
     )
